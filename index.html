@@ -1,0 +1,536 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#211936">
+<title>Sound Watch</title>
+<style>
+:root{color-scheme:dark;--bg:#171324;--panel:#241d35;--panel2:#2c2340;--text:#f5f0ff;--muted:#b9aecb;--accent:#b99aff;--accent2:#8d6bd1;--line:#45385e;--good:#8ee0bd;--bad:#ff9baf}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#38294f 0%,#211a31 42%,#171324 100%);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;padding:28px 18px}
+button,input{font:inherit}
+button{cursor:pointer;border:0;color:inherit}
+.topbar{position:fixed;top:22px;left:24px;right:24px;display:flex;justify-content:space-between;align-items:center;z-index:5}
+.back{display:none;background:transparent;border:1px solid var(--line);border-radius:12px;padding:10px 15px;font-size:.78rem;font-weight:800;letter-spacing:.12em;color:var(--muted);transition:.2s}
+.back.visible{display:inline-flex}
+.back:hover{background:#ffffff0b;color:var(--text)}
+.lang-wrap{display:flex;align-items:center;gap:4px;padding:4px;background:#ffffff0b;border:1px solid var(--line);border-radius:14px}
+.lang{background:transparent;color:var(--muted);padding:8px 11px;border-radius:10px;font-size:.78rem;font-weight:800}
+.lang.active{background:var(--accent);color:#211936}
+.shell{width:min(100%,620px);margin-top:42px}
+.brand{text-align:center;margin-bottom:24px}
+.eyebrow{font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);font-weight:800}
+.brand h1{font-size:clamp(2rem,6vw,3rem);margin:9px 0 0;letter-spacing:-.055em}
+.panel{background:linear-gradient(145deg,#2c2340f2,#211a31f5);border:1px solid #55456f88;border-radius:28px;padding:clamp(25px,6vw,46px);box-shadow:0 24px 80px #08051066;backdrop-filter:blur(16px)}
+.step{display:none}
+.step.active{display:block;animation:appear .32s ease}
+@keyframes appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.start-wrap{text-align:center;padding:22px 0}
+.start-btn{width:min(100%,300px);min-height:116px;border-radius:24px;background:linear-gradient(135deg,#c7aaff,#9874e4);color:#211936;font-size:1.55rem;font-weight:950;letter-spacing:.16em;box-shadow:0 12px 35px #a987e744;transition:transform .2s,filter .2s}
+.start-btn:hover{transform:translateY(-3px);filter:brightness(1.06)}
+h2{font-size:1.65rem;letter-spacing:-.035em;margin:0 0 9px}
+.sub{color:var(--muted);line-height:1.65;margin:0 0 27px}
+.field-label{display:block;font-size:.88rem;font-weight:750;margin:22px 0 9px}
+.phrase-input{width:100%;border:1px solid var(--line);border-radius:14px;background:#171324;color:var(--text);padding:15px 16px;outline:none;transition:border .2s,box-shadow .2s}
+.phrase-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #b99aff22}
+.range-row{display:flex;justify-content:space-between;align-items:center;margin:25px 0 8px}
+.range-value{font-size:1.15rem;font-weight:850;color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+.scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.72rem;margin-top:3px}
+.action{width:100%;padding:15px 18px;border-radius:14px;background:linear-gradient(135deg,#bfa1ff,#9874e4);color:#211936;font-weight:850;margin-top:22px;transition:transform .2s,filter .2s}
+.action:hover{transform:translateY(-1px);filter:brightness(1.07)}
+.action:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.status{display:flex;align-items:center;gap:11px;padding:14px 15px;border:1px solid var(--line);background:#17132488;border-radius:14px;color:var(--muted);font-size:.9rem;line-height:1.45;margin-top:20px}
+.status svg{flex:none}
+.status.good{border-color:#477b69;color:var(--good)}
+.status.bad{border-color:#85485b;color:var(--bad)}
+.meter-head{display:flex;justify-content:space-between;align-items:end;gap:12px}
+.level-number{font-size:2.5rem;font-weight:900;letter-spacing:-.06em;color:var(--accent);font-variant-numeric:tabular-nums}
+.meter-track{height:18px;border-radius:30px;background:#171324;overflow:hidden;border:1px solid var(--line);margin:22px 0 10px}
+.meter-fill{height:100%;width:0%;border-radius:30px;background:linear-gradient(90deg,#8f73d2,#c4a6ff);transition:width .08s linear}
+.meter-ticks{display:flex;justify-content:space-between;color:var(--muted);font-size:.72rem}
+.meter-caption{color:var(--muted);font-size:.9rem;margin-top:23px;line-height:1.6}
+.monitor-state{display:flex;align-items:center;gap:9px;margin-top:23px;color:var(--good);font-size:.88rem;font-weight:700}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 5px #8ee0bd1b}
+.hidden{display:none!important}
+.footer-note{text-align:center;color:#8f849f;font-size:.75rem;margin-top:18px;line-height:1.5}
+@media(max-width:520px){.topbar{top:14px;left:14px;right:14px}.panel{border-radius:22px}.shell{margin-top:50px}.brand{margin-bottom:18px}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="back" id="backBtn" type="button">← BACK</button>
+  <div class="lang-wrap" aria-label="Language">
+    <button class="lang active" id="enBtn" type="button" aria-pressed="true">EN</button>
+    <button class="lang" id="svBtn" type="button" aria-pressed="false">SV</button>
+  </div>
+</header>
+
+<main class="shell">
+  <div class="brand">
+    <div class="eyebrow" data-i18n="eyebrow">AWARENESS MODE</div>
+    <h1 data-i18n="title">Sound Watch</h1>
+  </div>
+
+  <section class="panel">
+
+    <div class="step active" id="step0">
+      <div class="start-wrap">
+        <button class="start-btn" id="startBtn" type="button">START</button>
+      </div>
+      <p class="sub" style="text-align:center;margin:0" data-i18n="intro">
+        A quiet, focused way to keep an ear on your surroundings.
+      </p>
+    </div>
+
+    <div class="step" id="step1">
+      <h2 data-i18n="settingsTitle">Set up your sound alert</h2>
+      <p class="sub" data-i18n="settingsSub">
+        Choose what should be spoken and how loud a sound needs to be to trigger it.
+      </p>
+
+      <label class="field-label" for="phrase" data-i18n="phraseLabel">Text to speak</label>
+      <input class="phrase-input" id="phrase" type="text" maxlength="180" value="Ljudajskrik" autocomplete="off">
+
+      <div class="range-row">
+        <label class="field-label" for="threshold" style="margin:0" data-i18n="thresholdLabel">Sound trigger level</label>
+        <span class="range-value">
+          <span id="thresholdValue">5</span>
+          <small style="font-size:.72rem;color:var(--muted)"> / 10</small>
+        </span>
+      </div>
+
+      <input id="threshold" type="range" min="1" max="10" step="1" value="5">
+      <div class="scale">
+        <span data-i18n="quiet">Quiet</span>
+        <span data-i18n="loud">Loud</span>
+      </div>
+
+      <div id="permissionStatus" class="status" role="status" aria-live="polite">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <rect x="9" y="2" width="6" height="13" rx="3"/>
+          <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/>
+        </svg>
+        <span id="permissionText">Microphone access is needed to continue.</span>
+      </div>
+
+      <button class="action" id="micBtn" type="button">Allow microphone</button>
+    </div>
+
+    <div class="step" id="step2">
+      <div class="meter-head">
+        <div>
+          <h2 data-i18n="watchTitle">Sound monitor</h2>
+          <p class="sub" style="margin:7px 0 0" data-i18n="watchSub">
+            Live input level from your microphone.
+          </p>
+        </div>
+        <div class="level-number">
+          <span id="levelNumber">0.0</span>
+          <small style="font-size:.9rem;color:var(--muted)"> / 10</small>
+        </div>
+      </div>
+
+      <div class="meter-track" role="meter" aria-label="Microphone sound level" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" id="meter">
+        <div class="meter-fill" id="meterFill"></div>
+      </div>
+
+      <div class="meter-ticks">
+        <span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span>
+      </div>
+
+      <div class="status good" id="triggerStatus" aria-live="polite">
+        <span data-i18n="ready">Ready. Waiting for sound.</span>
+      </div>
+
+      <div class="monitor-state">
+        <span class="dot"></span>
+        <span data-i18n="listening">Microphone is active</span>
+      </div>
+
+      <p class="meter-caption" data-i18n="meterHint">
+        When the sound level reaches your selected threshold, your text will be spoken aloud. It will trigger again after the level drops below the threshold.
+      </p>
+    </div>
+
+  </section>
+
+  <p class="footer-note" data-i18n="privacy">
+    Audio is analysed in your browser and is not recorded or uploaded.
+  </p>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const translations = {
+    en: {
+      eyebrow:"AWARENESS MODE",
+      title:"Sound Watch",
+      intro:"A quiet, focused way to keep an ear on your surroundings.",
+      settingsTitle:"Set up your sound alert",
+      settingsSub:"Choose what should be spoken and how loud a sound needs to be to trigger it.",
+      phraseLabel:"Text to speak",
+      thresholdLabel:"Sound trigger level",
+      quiet:"Quiet",
+      loud:"Loud",
+      micNeeded:"Microphone access is needed to continue.",
+      allow:"Allow microphone",
+      retry:"It didn't work. Try again by allowing microphone access.",
+      success:"Microphone successfully connected.",
+      continue:"Continue to sound monitor",
+      watchTitle:"Sound monitor",
+      watchSub:"Live input level from your microphone.",
+      ready:"Ready. Waiting for sound.",
+      triggered:"Threshold reached. Speaking your text…",
+      listening:"Microphone is active",
+      meterHint:"When the sound level reaches your selected threshold, your text will be spoken aloud. It will trigger again after the level drops below the threshold.",
+      privacy:"Audio is analysed in your browser and is not recorded or uploaded.",
+      back:"← BACK",
+      start:"START"
+    },
+
+    sv: {
+      eyebrow:"UPPMÄRKSAMHETSLÄGE",
+      title:"Ljudbevakning",
+      intro:"Ett enkelt sätt att hålla koll på ljudnivån omkring dig.",
+      settingsTitle:"Ställ in ljudlarmet",
+      settingsSub:"Välj vad som ska läsas upp och hur hög ljudnivån måste vara för att utlösa det.",
+      phraseLabel:"Text att läsa upp",
+      thresholdLabel:"Ljudnivå för aktivering",
+      quiet:"Lågt",
+      loud:"Högt",
+      micNeeded:"Mikrofonåtkomst behövs för att fortsätta.",
+      allow:"Tillåt mikrofon",
+      retry:"Det fungerade inte. Försök igen genom att tillåta mikrofonåtkomst.",
+      success:"Mikrofonen anslöts utan problem.",
+      continue:"Fortsätt till ljudbevakning",
+      watchTitle:"Ljudmätare",
+      watchSub:"Mikrofonens aktuella ljudnivå.",
+      ready:"Redo. Väntar på ljud.",
+      triggered:"Ljudgränsen nåddes. Texten läses upp…",
+      listening:"Mikrofonen är aktiv",
+      meterHint:"När ljudnivån når den valda gränsen läses texten upp. Det kan hända igen när nivån först sjunker under gränsen.",
+      privacy:"Ljudet analyseras i webbläsaren och spelas inte in eller laddas upp.",
+      back:"← TILLBAKA",
+      start:"STARTA"
+    }
+  };
+
+  let language = "en";
+  let step = 0;
+  let stream = null;
+  let audioContext = null;
+  let analyser = null;
+  let source = null;
+  let monitoring = false;
+  let speaking = false;
+  let aboveThreshold = false;
+  let frame = 0;
+  let lastLevel = 0;
+  let permissionGranted = false;
+  let permissionFailed = false;
+
+  const $ = id => document.getElementById(id);
+
+  const phrase = $("phrase");
+  const threshold = $("threshold");
+  const micBtn = $("micBtn");
+  const permissionStatus = $("permissionStatus");
+  const permissionText = $("permissionText");
+
+  function t(key) {
+    return translations[language][key];
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = language;
+
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const key = el.dataset.i18n;
+      if (translations[language][key]) {
+        el.textContent = translations[language][key];
+      }
+    });
+
+    $("enBtn").classList.toggle("active", language === "en");
+    $("svBtn").classList.toggle("active", language === "sv");
+
+    $("enBtn").setAttribute("aria-pressed", String(language === "en"));
+    $("svBtn").setAttribute("aria-pressed", String(language === "sv"));
+
+    $("backBtn").textContent = t("back");
+    $("startBtn").textContent = t("start");
+
+    if (permissionGranted) {
+      permissionText.textContent = t("success");
+      micBtn.textContent = t("continue");
+    } else if (permissionFailed) {
+      permissionText.textContent = t("retry");
+      micBtn.textContent = t("allow");
+    } else {
+      permissionText.textContent = t("micNeeded");
+      micBtn.textContent = t("allow");
+    }
+
+    $("thresholdValue").textContent = threshold.value;
+  }
+
+  function setStep(next) {
+    step = Math.max(0, Math.min(2, next));
+
+    document.querySelectorAll(".step").forEach((el, i) => {
+      el.classList.toggle("active", i === step);
+    });
+
+    $("backBtn").classList.toggle("visible", step > 0);
+
+    if (step === 2) {
+      startMonitoring();
+    } else {
+      stopMonitoring();
+    }
+  }
+
+  $("startBtn").addEventListener("click", () => setStep(1));
+
+  $("backBtn").addEventListener("click", () => setStep(step - 1));
+
+  $("enBtn").addEventListener("click", () => {
+    language = "en";
+    applyLanguage();
+  });
+
+  $("svBtn").addEventListener("click", () => {
+    language = "sv";
+    applyLanguage();
+  });
+
+  threshold.addEventListener("input", () => {
+    $("thresholdValue").textContent = threshold.value;
+  });
+
+  function setPermissionState(kind) {
+    permissionStatus.classList.remove("good", "bad");
+
+    if (kind === "good") {
+      permissionStatus.classList.add("good");
+      permissionText.textContent = t("success");
+      micBtn.textContent = t("continue");
+    } else if (kind === "bad") {
+      permissionStatus.classList.add("bad");
+      permissionText.textContent = t("retry");
+      micBtn.textContent = t("allow");
+    } else {
+      permissionText.textContent = t("micNeeded");
+      micBtn.textContent = t("allow");
+    }
+  }
+
+  async function requestMicrophone() {
+    if (permissionGranted) {
+      setStep(2);
+      return;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      permissionFailed = true;
+      setPermissionState("bad");
+      return;
+    }
+
+    micBtn.disabled = true;
+
+    try {
+      // This directly requests microphone access from the device/browser.
+      // The browser displays its native permission request to the user.
+      const newStream = await navigator.mediaDevices.getUserMedia({
+        audio: true
+      });
+
+      stream = newStream;
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+
+      if (!AudioCtx) {
+        throw new Error("Audio analysis is not supported");
+      }
+
+      audioContext = new AudioCtx();
+
+      if (audioContext.state === "suspended") {
+        await audioContext.resume();
+      }
+
+      analyser = audioContext.createAnalyser();
+      analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = 0.25;
+
+      source = audioContext.createMediaStreamSource(stream);
+      source.connect(analyser);
+
+      permissionGranted = true;
+      permissionFailed = false;
+
+      setPermissionState("good");
+
+    } catch (error) {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+      }
+
+      permissionGranted = false;
+      permissionFailed = true;
+
+      setPermissionState("bad");
+
+    } finally {
+      micBtn.disabled = false;
+    }
+  }
+
+  micBtn.addEventListener("click", () => {
+    if (permissionGranted) {
+      setStep(2);
+    } else {
+      requestMicrophone();
+    }
+  });
+
+  function getLevel() {
+    const data = new Uint8Array(analyser.fftSize);
+
+    analyser.getByteTimeDomainData(data);
+
+    let sum = 0;
+
+    for (let i = 0; i < data.length; i++) {
+      const v = (data[i] - 128) / 128;
+      sum += v * v;
+    }
+
+    const rms = Math.sqrt(sum / data.length);
+
+    const normalized = Math.max(
+      0,
+      Math.min(10, (20 * Math.log10(Math.max(rms, 0.00001)) + 60) / 6)
+    );
+
+    return normalized;
+  }
+
+  function speakPhrase() {
+    if (!("speechSynthesis" in window)) return;
+
+    const text = phrase.value.trim() || "Ljudajskrik";
+
+    const utterance = new SpeechSynthesisUtterance(text);
+
+    utterance.lang = language === "sv" ? "sv-SE" : "en-US";
+    utterance.rate = 1;
+    utterance.pitch = 1;
+
+    speaking = true;
+
+    const done = () => {
+      speaking = false;
+      applyLanguage();
+    };
+
+    utterance.onend = done;
+    utterance.onerror = done;
+
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function monitorLoop() {
+    if (!monitoring || !analyser) return;
+
+    lastLevel = getLevel();
+
+    const displayed = Math.round(lastLevel * 10) / 10;
+
+    $("levelNumber").textContent = displayed.toFixed(1);
+    $("meterFill").style.width = (lastLevel * 10) + "%";
+
+    $("meter").setAttribute(
+      "aria-valuenow",
+      displayed.toFixed(1)
+    );
+
+    const limit = Number(threshold.value);
+
+    if (lastLevel >= limit) {
+      if (!aboveThreshold && !speaking) {
+        aboveThreshold = true;
+
+        $("triggerStatus").textContent = t("triggered");
+
+        speakPhrase();
+      }
+    } else {
+      aboveThreshold = false;
+
+      if (!speaking) {
+        $("triggerStatus").textContent = t("ready");
+      }
+    }
+
+    frame = requestAnimationFrame(monitorLoop);
+  }
+
+  function startMonitoring() {
+    if (!permissionGranted || !analyser) return;
+
+    monitoring = true;
+
+    cancelAnimationFrame(frame);
+
+    monitorLoop();
+  }
+
+  function stopMonitoring() {
+    monitoring = false;
+
+    cancelAnimationFrame(frame);
+
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+
+    speaking = false;
+    aboveThreshold = false;
+  }
+
+  // Check the selected language twice per second.
+  // Never interrupt speech already in progress.
+  setInterval(() => {
+    if (!speaking) {
+      applyLanguage();
+    }
+  }, 500);
+
+  window.addEventListener("pagehide", () => {
+    stopMonitoring();
+
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+    }
+
+    if (audioContext && audioContext.state !== "closed") {
+      audioContext.close();
+    }
+  });
+
+  applyLanguage();
+
+})();
+</script>
+</body>
+</html>
