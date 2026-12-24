@@ -252,6 +252,7 @@ input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
 
     document.querySelectorAll("[data-i18n]").forEach(el => {
       const key = el.dataset.i18n;
+
       if (translations[language][key]) {
         el.textContent = translations[language][key];
       }
@@ -346,8 +347,7 @@ input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
     micBtn.disabled = true;
 
     try {
-      // This directly requests microphone access from the device/browser.
-      // The browser displays its native permission request to the user.
+      // Request microphone permission directly from the browser/device.
       const newStream = await navigator.mediaDevices.getUserMedia({
         audio: true
       });
@@ -424,29 +424,63 @@ input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
     return normalized;
   }
 
+  // IMPROVED SPEECH FUNCTION
   function speakPhrase() {
-    if (!("speechSynthesis" in window)) return;
+    if (!("speechSynthesis" in window)) {
+      speaking = false;
+      return;
+    }
 
     const text = phrase.value.trim() || "Ljudajskrik";
+    const synth = window.speechSynthesis;
 
     const utterance = new SpeechSynthesisUtterance(text);
 
-    utterance.lang = language === "sv" ? "sv-SE" : "en-US";
+    // Select the correct language.
+    const languageCode = language === "sv" ? "sv-SE" : "en-US";
+
+    utterance.lang = languageCode;
     utterance.rate = 1;
     utterance.pitch = 1;
+    utterance.volume = 1;
+
+    // Prefer a voice matching the selected language.
+    const voices = synth.getVoices();
+
+    const matchingVoice =
+      voices.find(v => v.lang.toLowerCase() === languageCode.toLowerCase()) ||
+      voices.find(v => v.lang.toLowerCase().startsWith(language + "-"));
+
+    if (matchingVoice) {
+      utterance.voice = matchingVoice;
+    }
 
     speaking = true;
 
-    const done = () => {
+    let finished = false;
+
+    function finishSpeaking() {
+      if (finished) return;
+
+      finished = true;
       speaking = false;
+
       applyLanguage();
-    };
 
-    utterance.onend = done;
-    utterance.onerror = done;
+      if (monitoring && lastLevel >= Number(threshold.value)) {
+        $("triggerStatus").textContent = t("triggered");
+      } else {
+        $("triggerStatus").textContent = t("ready");
+      }
+    }
 
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
+    utterance.onend = finishSpeaking;
+    utterance.onerror = finishSpeaking;
+
+    // Ensure the speech engine is not paused.
+    synth.resume();
+
+    synth.speak(utterance);
   }
 
   function monitorLoop() {
@@ -457,6 +491,7 @@ input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
     const displayed = Math.round(lastLevel * 10) / 10;
 
     $("levelNumber").textContent = displayed.toFixed(1);
+
     $("meterFill").style.width = (lastLevel * 10) + "%";
 
     $("meter").setAttribute(
